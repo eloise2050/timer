@@ -1,0 +1,1229 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Edu Pomodoro Studio - 공부가 즐거워지는 스마트 타이머</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Noto Sans KR (Premium Gothic Font) -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons for Beautiful UI Elements -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body {
+            font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+            background-color: #fcf8f7;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Pulse breathing animation - Optimized for Red theme */
+        @keyframes breath {
+            0%, 100% { transform: scale(0.9); background-color: rgba(239, 68, 68, 0.2); }
+            40% { transform: scale(1.25); background-color: rgba(239, 68, 68, 0.45); }
+            70% { transform: scale(1.25); background-color: rgba(239, 68, 68, 0.45); }
+        }
+        .breathing-ball {
+            animation: breath 8s infinite ease-in-out;
+        }
+        /* Floating Zzz for sleeping character */
+        @keyframes zzz {
+            0% { transform: translate(0, 0) scale(0.6); opacity: 0; }
+            50% { opacity: 1; }
+            100% { transform: translate(15px, -25px) scale(1.1); opacity: 0; }
+        }
+        .zzz-item {
+            animation: zzz 3s infinite ease-in-out;
+        }
+        .zzz-1 { animation-delay: 0s; }
+        .zzz-2 { animation-delay: 1s; }
+        .zzz-3 { animation-delay: 2s; }
+
+        /* Custom scrollbar for mobile lists */
+        .custom-scroll::-webkit-scrollbar {
+            width: 4px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #fecaca;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body class="text-slate-800 transition-colors duration-500 overflow-x-hidden">
+
+    <header class="bg-white/90 backdrop-blur-md border-b border-red-50 sticky top-0 z-50 px-4 py-3 md:px-6">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-3">
+            <div class="flex items-center gap-3 self-start md:self-auto">
+                <div class="p-2 bg-red-500 text-white rounded-2xl shadow-md shadow-red-100 flex items-center justify-center">
+                    <i class="fa-solid fa-graduation-cap text-lg md:text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-md md:text-lg font-bold text-slate-900 tracking-tight flex items-center gap-2">
+                        Edu Pomodoro Studio
+                        <span class="text-[9px] bg-red-100 text-red-700 px-2 py-0.5 rounded-full font-bold">Gothic White</span>
+                    </h1>
+                    <p class="text-[10px] text-slate-500 font-medium">메타인지 공부 메이트와 함께하는 최적의 학습 스페이스</p>
+                </div>
+            </div>
+            
+            <!-- Statistics Badge Row (Responsive Wrap) -->
+            <div class="flex items-center gap-2 sm:gap-3 flex-wrap justify-start md:justify-end w-full md:w-auto">
+                <div class="flex items-center gap-1.5 bg-orange-50 border border-orange-100 px-2.5 py-1.5 rounded-xl text-xs">
+                    <i class="fa-solid fa-fire text-orange-500"></i>
+                    <span class="text-slate-800 font-bold"><span id="stats-pomo">0</span> 뽀모</span>
+                </div>
+                <div class="flex items-center gap-1.5 bg-red-50 border border-red-100 px-2.5 py-1.5 rounded-xl text-xs">
+                    <i class="fa-solid fa-clock text-red-500"></i>
+                    <span class="text-slate-800 font-bold"><span id="stats-time">0</span>분 몰입</span>
+                </div>
+                <div class="flex items-center gap-1.5 bg-rose-50 border border-rose-100 px-2.5 py-1.5 rounded-xl text-xs" title="주의 집중 흩어짐 방지 기록">
+                    <i class="fa-solid fa-brain text-rose-500"></i>
+                    <span class="text-slate-800 font-bold">주의 환기 <span id="stats-distract">0</span>회</span>
+                </div>
+                <button onclick="resetAllStats()" class="p-2 text-slate-400 hover:text-red-500 hover:bg-red-50 rounded-xl transition-colors min-h-[34px] min-w-[34px]" title="통계 초기화">
+                    <i class="fa-solid fa-rotate-left"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 py-6 md:py-8 space-y-8">
+        
+        <!-- TOP ZONE: Sleek Premium Visual Analog Timer (White Redefined Edition) -->
+        <section class="w-full flex justify-center">
+            <div class="bg-white text-slate-800 rounded-3xl p-6 md:p-8 border border-slate-100 shadow-xl w-full max-w-md md:max-w-lg transition-all">
+                
+                <!-- Timer Header Inputs / State indicators -->
+                <div class="flex items-center justify-between w-full mb-6">
+                    <div class="flex items-center gap-5">
+                        <!-- Minutes Segment -->
+                        <div class="flex flex-col items-start">
+                            <span class="text-[9px] tracking-widest text-slate-400 font-bold mb-1 uppercase">MINUTES</span>
+                            <div class="relative min-w-[50px] text-center">
+                                <span id="display-minutes" class="text-2xl md:text-3xl font-black tracking-tight text-slate-800">25</span>
+                                <div class="h-[1.5px] bg-slate-200 w-full mt-1"></div>
+                            </div>
+                        </div>
+                        <!-- Separator Colon -->
+                        <span class="text-xl font-bold text-slate-400 mt-4">:</span>
+                        <!-- Seconds Segment -->
+                        <div class="flex flex-col items-start">
+                            <span class="text-[9px] tracking-widest text-slate-400 font-bold mb-1 uppercase">SECONDS</span>
+                            <div class="relative min-w-[50px] text-center">
+                                <span id="display-seconds" class="text-2xl md:text-3xl font-black tracking-tight text-slate-800">00</span>
+                                <div class="h-[1.5px] bg-slate-200 w-full mt-1"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Config Trigger Button -->
+                    <button onclick="openConfigModal()" class="w-11 h-11 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-2xl flex items-center justify-center shadow-sm transition-all active:scale-95" title="맞춤 시간 설정">
+                        <i class="fa-solid fa-sliders text-base"></i>
+                    </button>
+                </div>
+
+                <!-- Big Digital Time View -->
+                <div class="text-center py-1">
+                    <h2 id="timer-text" class="text-5xl md:text-6xl font-black tracking-widest text-slate-800">25:00</h2>
+                    <span id="timer-label" class="text-[9px] font-bold text-slate-400 mt-1.5 uppercase tracking-widest block">집중 학습 시간</span>
+                </div>
+
+                <!-- Slim Divider Line -->
+                <div class="border-t border-slate-100 w-full my-5"></div>
+
+                <!-- Interactive Visual Analog Timer Disk (Time Timer mechanism - Light Themed) -->
+                <div class="relative w-56 h-56 sm:w-64 sm:h-64 mx-auto flex items-center justify-center my-4">
+                    <svg id="visual-timer-svg" viewBox="0 0 200 200" class="w-full h-full">
+                        <!-- Light Dial base background -->
+                        <circle cx="100" cy="100" r="85" fill="#f8fafc" stroke="#f1f5f9" stroke-width="1.5" />
+                        
+                        <!-- Dynamic Red Wedge representing remaining time -->
+                        <path id="visual-timer-wedge" fill="#ef4444" class="transition-all duration-300" />
+                        
+                        <!-- Groups for dynamically generated ticks and labels -->
+                        <g id="visual-ticks"></g>
+                        <g id="visual-labels"></g>
+                        
+                        <!-- Center Core Spindle Pin (Clean silver finish) -->
+                        <circle cx="100" cy="100" r="10" fill="#e2e8f0" />
+                        <circle cx="100" cy="100" r="3" fill="#94a3b8" />
+                    </svg>
+                </div>
+
+                <!-- Timer Mode Selector Switcher inside Light card -->
+                <div class="flex bg-slate-50 p-1 rounded-2xl gap-1 mb-5 w-full max-w-sm mx-auto border border-slate-100">
+                    <button id="mode-study" onclick="setTimerMode('study')" class="flex-1 py-2 px-1.5 rounded-xl text-[10px] sm:text-xs font-bold text-center transition-all bg-red-600 text-white shadow-sm whitespace-nowrap">
+                        🍅 집중
+                    </button>
+                    <button id="mode-short" onclick="setTimerMode('short')" class="flex-1 py-2 px-1.5 rounded-xl text-[10px] sm:text-xs font-bold text-center transition-all text-slate-500 hover:text-slate-800 whitespace-nowrap">
+                        ☕ 휴식
+                    </button>
+                    <button id="mode-long" onclick="setTimerMode('long')" class="flex-1 py-2 px-1.5 rounded-xl text-[10px] sm:text-xs font-bold text-center transition-all text-slate-500 hover:text-slate-800 whitespace-nowrap">
+                        🌳 롱휴식
+                    </button>
+                </div>
+
+                <!-- Main Controller Actions Row -->
+                <div class="flex items-center gap-3 w-full max-w-sm mx-auto">
+                    <button id="timer-ctrl-btn" onclick="toggleTimer()" class="flex-1 py-3 bg-red-600 hover:bg-red-700 text-white font-bold rounded-2xl shadow-lg shadow-red-100 flex items-center justify-center gap-2 transition-all active:scale-95 text-xs sm:text-sm min-h-[46px]">
+                        <i class="fa-solid fa-play" id="timer-ctrl-icon"></i>
+                        <span id="timer-ctrl-text">타이머 시작</span>
+                    </button>
+                    <button onclick="resetTimer()" class="p-3 bg-slate-50 hover:bg-slate-100 text-slate-500 rounded-2xl transition-all active:scale-95 min-h-[46px] min-w-[46px] flex items-center justify-center border border-slate-200" title="타이머 초기화">
+                        <i class="fa-solid fa-arrow-rotate-right text-base"></i>
+                    </button>
+                </div>
+
+                <!-- Top Target Focus Status -->
+                <div id="target-focus-container" class="mt-4 w-full border-t border-slate-100 pt-4 text-center hidden">
+                    <span class="text-[9px] font-bold text-red-500 uppercase tracking-widest block">현재 최고 집중 목표</span>
+                    <div class="text-xs font-bold text-slate-700 mt-1 flex items-center justify-center gap-1.5 px-3">
+                        <i class="fa-solid fa-bullseye text-red-500 animate-pulse"></i>
+                        <span id="target-task-title" class="truncate max-w-[240px]">할 일 목록에서 목표를 지정해주세요</span>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- BOTTOM ZONE: Dashboard Utilities & Workspace Activities -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 md:gap-8">
+            
+            <!-- LEFT COLUMN: Interactive Mindset & Sound Engine (5 Columns) -->
+            <div class="lg:col-span-5 flex flex-col gap-6">
+                
+                <!-- Metacognitive Mindset Card -->
+                <div class="bg-white rounded-3xl p-5 md:p-6 border border-slate-100 shadow-sm flex flex-col justify-center relative overflow-hidden">
+                    <div class="flex items-center gap-2 mb-3">
+                        <div class="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse"></div>
+                        <span class="text-[11px] font-bold text-slate-500 uppercase tracking-widest">메타인지 집중 훈련</span>
+                    </div>
+                    <h3 class="text-xs md:text-sm font-bold text-slate-900 mb-2">실시간 집중 상태 셀프 진단</h3>
+                    <p class="text-[11px] text-slate-500 mb-4 leading-relaxed font-medium">
+                        공부 도중에 무의식적으로 스마트폰을 보거나 다른 생각을 하셨나요? 본인의 주의 분산을 스스로 솔직하게 기록하고 직면하는 과정을 통해 집중 근육을 단단하게 키워보세요.
+                    </p>
+                    <button onclick="recordDistraction()" class="w-full bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 py-3 px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-2 transition-all active:scale-[0.98] min-h-[44px]">
+                        <i class="fa-solid fa-triangle-exclamation animate-pulse"></i>
+                        앗, 방금 딴짓했습니다! (집중 환기)
+                    </button>
+                </div>
+
+                <!-- Ambient Sound Controller -->
+                <div class="bg-white rounded-3xl p-5 md:p-6 border border-slate-100 shadow-sm">
+                    <h3 class="text-xs md:text-sm font-bold text-slate-900 mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-headphones text-red-500"></i>
+                        집중 유도 실시간 사운드 스튜디오
+                    </h3>
+                    <div class="space-y-4">
+                        <!-- Sound Mode Selector -->
+                        <div class="grid grid-cols-3 gap-2">
+                            <button id="sound-rain" onclick="toggleNoise('rain')" class="py-2 px-1 bg-slate-50 hover:bg-red-50 hover:text-red-600 border border-slate-100 rounded-xl text-[10px] font-bold transition-all text-center flex flex-col items-center gap-1.5 min-h-[64px] justify-center">
+                                <i class="fa-solid fa-cloud-showers-water text-sm"></i>
+                                차분한 빗소리
+                            </button>
+                            <button id="sound-white" onclick="toggleNoise('white')" class="py-2 px-1 bg-slate-50 hover:bg-red-50 hover:text-red-600 border border-slate-100 rounded-xl text-[10px] font-bold transition-all text-center flex flex-col items-center gap-1.5 min-h-[64px] justify-center">
+                                <i class="fa-solid fa-wind text-sm"></i>
+                                깊은 백색소음
+                            </button>
+                            <button id="sound-lofi" onclick="toggleNoise('lofi')" class="py-2 px-1 bg-slate-50 hover:bg-red-50 hover:text-red-600 border border-slate-100 rounded-xl text-[10px] font-bold transition-all text-center flex flex-col items-center gap-1.5 min-h-[64px] justify-center">
+                                <i class="fa-solid fa-guitar text-sm"></i>
+                                로파이 비트
+                            </button>
+                        </div>
+                        
+                        <!-- Volume Controls -->
+                        <div class="bg-slate-50 p-3 rounded-2xl flex items-center justify-between gap-4">
+                            <span class="text-[10px] font-bold text-slate-500 whitespace-nowrap">소리 볼륨</span>
+                            <div class="flex items-center gap-2 w-full">
+                                <i class="fa-solid fa-volume-low text-xs text-slate-400"></i>
+                                <input type="range" id="volume-slider" min="0" max="1" step="0.05" value="0.5" oninput="changeNoiseVolume(this.value)" class="w-full accent-red-600 h-1.5 bg-slate-200 rounded-lg cursor-pointer">
+                                <i class="fa-solid fa-volume-high text-xs text-slate-400"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT COLUMN: Educational Workspace (Tabs Menu) -->
+            <div class="lg:col-span-7 flex flex-col gap-6 md:gap-8">
+                
+                <div class="bg-white rounded-3xl p-5 md:p-6 border border-slate-100 shadow-sm">
+                    <div class="flex border-b border-slate-100 pb-3 mb-5 gap-4 overflow-x-auto custom-scroll">
+                        <button onclick="switchTab('todo')" id="tab-todo" class="text-xs sm:text-sm font-bold text-red-600 pb-2 border-b-2 border-red-600 whitespace-nowrap transition-all flex items-center gap-2 min-h-[36px]">
+                            <i class="fa-solid fa-list-check"></i> 오늘의 학습 계획
+                        </button>
+                        <button onclick="switchTab('flash')" id="tab-flash" class="text-xs sm:text-sm font-bold text-slate-400 pb-2 hover:text-red-600 border-b-2 border-transparent whitespace-nowrap transition-all flex items-center gap-2 min-h-[36px]">
+                            <i class="fa-regular fa-clone"></i> 복습 플래시 카드
+                        </button>
+                        <button onclick="switchTab('breath')" id="tab-breath" class="text-xs sm:text-sm font-bold text-slate-400 pb-2 hover:text-red-600 border-b-2 border-transparent whitespace-nowrap transition-all flex items-center gap-2 min-h-[36px]">
+                            <i class="fa-solid fa-wind"></i> 4-7-8 이완 호흡
+                        </button>
+                    </div>
+
+                    <!-- TAB 1: SMART STUDY TODO -->
+                    <div id="panel-todo" class="space-y-4">
+                        <div class="flex gap-2">
+                            <input type="text" id="todo-input" placeholder="오늘 해결할 과제를 간결하게 적어보세요..." class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-3 text-xs focus:outline-none focus:border-red-500 font-medium">
+                            <button onclick="addTodo()" class="bg-red-600 hover:bg-red-700 text-white font-bold px-4 rounded-xl text-xs transition-all flex items-center gap-1 min-h-[44px]">
+                                <i class="fa-solid fa-plus"></i> 추가
+                            </button>
+                        </div>
+
+                        <!-- Active Task List Container -->
+                        <div id="todo-list" class="space-y-2.5 max-h-64 overflow-y-auto pr-1 custom-scroll">
+                            <div class="text-center py-6 text-slate-400 text-xs">등록된 학습 계획이 없습니다. 오늘 배울 내용을 채워보세요!</div>
+                        </div>
+                    </div>
+
+                    <!-- TAB 2: STUDY FLASHCARDS -->
+                    <div id="panel-flash" class="hidden space-y-4">
+                        <div class="bg-red-50/60 border border-red-100 rounded-2xl p-4 flex items-start gap-3">
+                            <i class="fa-solid fa-lightbulb text-red-500 mt-0.5 text-base"></i>
+                            <div class="text-[11px] text-red-800 leading-relaxed font-medium">
+                                <strong>효과적인 아웃풋 자극:</strong> 집중 세션 사이에 뇌의 잔상을 깨우기 좋습니다. 앞면에 핵심 질문을, 뒷면에 상세 핵심 정답을 적어 자투리 시간에 가볍게 복습하세요.
+                            </div>
+                        </div>
+
+                        <!-- Flashcard Card Component -->
+                        <div class="w-full h-40 sm:h-44 relative cursor-pointer" onclick="flipFlashcard()">
+                            <div id="flashcard-inner" class="w-full h-full relative transition-all duration-300 bg-red-50 border border-red-100 rounded-2xl p-5 flex flex-col items-center justify-center text-center">
+                                <!-- Card Front Text -->
+                                <div id="card-content-front" class="space-y-2">
+                                    <span class="text-[9px] bg-red-100 text-red-700 font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">질문 (앞면)</span>
+                                    <h4 class="text-sm sm:text-base font-bold text-slate-800 px-2" id="current-card-q">플래시 카드를 추가해보세요!</h4>
+                                    <p class="text-[10px] text-red-500 font-bold pt-2"><i class="fa-solid fa-repeat"></i> 클릭하여 뒤집어보기</p>
+                                </div>
+                                <!-- Card Back Text -->
+                                <div id="card-content-back" class="space-y-2 hidden">
+                                    <span class="text-[9px] bg-emerald-100 text-emerald-700 font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">정답 및 개념 (뒷면)</span>
+                                    <h4 class="text-sm sm:text-base font-bold text-slate-800 px-2" id="current-card-a">정답 내용이 노출됩니다.</h4>
+                                    <p class="text-[10px] text-emerald-600 font-bold pt-2"><i class="fa-solid fa-repeat"></i> 다시 클릭하여 원래대로</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Card Actions Row -->
+                        <div class="flex justify-between items-center bg-slate-50 p-2.5 rounded-2xl">
+                            <div class="flex gap-1">
+                                <button onclick="prevFlashcard()" class="p-2 bg-white hover:bg-slate-100 border border-slate-200 rounded-lg text-[10px] min-h-[32px] min-w-[32px] flex items-center justify-center" title="이전 카드"><i class="fa-solid fa-chevron-left"></i></button>
+                                <span class="text-[11px] font-bold px-2 flex items-center" id="card-index-info">0 / 0</span>
+                                <button onclick="nextFlashcard()" class="p-2 bg-white hover:bg-slate-100 border border-slate-200 rounded-lg text-[10px] min-h-[32px] min-w-[32px] flex items-center justify-center" title="다음 카드"><i class="fa-solid fa-chevron-right"></i></button>
+                            </div>
+                            <div class="flex gap-1.5">
+                                <button onclick="deleteCurrentCard()" class="px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 rounded-lg text-[10px] font-bold min-h-[32px]">삭제</button>
+                                <button onclick="toggleCardCreator(true)" class="px-2.5 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-lg text-[10px] font-bold min-h-[32px]">카드 추가</button>
+                            </div>
+                        </div>
+
+                        <!-- Creator Card overlay -->
+                        <div id="flash-creator" class="hidden bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-3">
+                            <h4 class="text-xs font-bold text-slate-700">새로운 학습 플래시 카드 생성</h4>
+                            <div>
+                                <input type="text" id="flash-q-input" placeholder="앞면: 생각할 질문이나 핵심 학습 개념" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-red-500 font-medium">
+                            </div>
+                            <div>
+                                <textarea id="flash-a-input" rows="2" placeholder="뒷면: 질문에 대응되는 간략 명료한 모범 정답" class="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-red-500 font-medium"></textarea>
+                            </div>
+                            <div class="flex justify-end gap-2">
+                                <button onclick="toggleCardCreator(false)" class="px-3 py-1.5 bg-slate-200 text-slate-600 rounded-lg text-[11px] font-bold min-h-[32px]">취소</button>
+                                <button onclick="saveFlashcard()" class="px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-lg text-[11px] font-bold min-h-[32px]">저장하기</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB 3: MINDFUL BREATHING -->
+                    <div id="panel-breath" class="hidden space-y-6 text-center">
+                        <div class="max-w-md mx-auto space-y-4">
+                            <p class="text-[11px] text-slate-500 leading-relaxed px-2 font-medium">
+                                쉬는 시간에는 전자기기를 잠시 꺼두고 아래의 맥박 원형이 커지고 작아지는 흐름에 맞춰 코로 마시고 입으로 차분히 내쉬며 뇌에 산소를 듬뿍 보내주세요.
+                            </p>
+                            
+                            <!-- Breathing Circle -->
+                            <div class="h-36 flex items-center justify-center relative">
+                                <div class="breathing-ball w-24 h-24 rounded-full flex items-center justify-center text-red-900 font-bold text-xs shadow-inner transition-all duration-1000">
+                                    <span id="breath-text" class="text-center px-1">숨 들이마시기</span>
+                                </div>
+                            </div>
+                            
+                            <div class="flex justify-center gap-2 sm:gap-4 px-2">
+                                <div class="flex-1 text-[10px] sm:text-xs bg-slate-50 border border-slate-100 p-2 rounded-xl text-slate-600 font-medium">
+                                    <span class="block font-bold text-slate-800 text-xs sm:text-sm">4초</span> 들이마시기
+                                </div>
+                                <div class="flex-1 text-[10px] sm:text-xs bg-slate-50 border border-slate-100 p-2 rounded-xl text-slate-600 font-medium">
+                                    <span class="block font-bold text-slate-800 text-xs sm:text-sm">7초</span> 숨 멈추기
+                                </div>
+                                <div class="flex-1 text-[10px] sm:text-xs bg-slate-50 border border-slate-100 p-2 rounded-xl text-slate-600 font-medium">
+                                    <span class="block font-bold text-slate-800 text-xs sm:text-sm">8초</span> 뱉어내기
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Custom configurations Modal -->
+    <div id="config-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center hidden opacity-0 transition-opacity duration-300">
+        <div class="bg-white rounded-3xl p-6 w-full max-w-sm border border-slate-100 shadow-2xl m-4 transform scale-95 transition-transform duration-300" id="config-modal-content">
+            <div class="flex justify-between items-center border-b border-slate-100 pb-4 mb-4">
+                <h3 class="font-bold text-slate-900 flex items-center gap-2 text-sm sm:text-base">
+                    <i class="fa-solid fa-gear text-red-500"></i>
+                    나만의 학습 타이머 설정
+                </h3>
+                <button onclick="closeConfigModal()" class="text-slate-400 hover:text-slate-600 min-h-[36px] min-w-[36px] flex items-center justify-center"><i class="fa-solid fa-xmark text-lg"></i></button>
+            </div>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1.5">🍅 집중 학습 시간 (분)</label>
+                    <input type="number" id="input-study-time" min="1" max="180" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-red-500 font-bold text-slate-800">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1.5">☕ 짧은 휴식 시간 (분)</label>
+                    <input type="number" id="input-short-time" min="1" max="60" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-red-500 font-bold text-slate-800">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-600 mb-1.5">🌳 긴 휴식 시간 (분)</label>
+                    <input type="number" id="input-long-time" min="1" max="120" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-red-500 font-bold text-slate-800">
+                </div>
+            </div>
+
+            <div class="flex gap-3 mt-6">
+                <button onclick="closeConfigModal()" class="flex-1 py-3 bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold rounded-xl text-xs transition-all min-h-[44px]">취소</button>
+                <button onclick="saveConfigSettings()" class="flex-1 py-3 bg-red-600 hover:bg-red-700 text-white font-bold rounded-xl text-xs shadow-md shadow-red-100 transition-all min-h-[44px]">설정 저장</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast notification container -->
+    <div id="toast-container" class="fixed bottom-6 right-6 left-6 md:left-auto z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+    <script>
+        // Core Timer State
+        let timerState = {
+            totalSeconds: 25 * 60,
+            secondsLeft: 25 * 60,
+            intervalId: null,
+            isRunning: false,
+            currentMode: 'study', // 'study', 'short', 'long'
+            customSettings: {
+                study: 25,
+                short: 5,
+                long: 15
+            }
+        };
+
+        // Tasks and Flashcards Collections
+        let tasks = [
+            { id: 1, text: "수학 익힘책 3단원 오답 정독하기", done: false, pomos: 1 },
+            { id: 2, text: "영어 필수 단어 Day 12 암기하기", done: true, pomos: 0 }
+        ];
+
+        let flashcards = [
+            { q: "메타인지(Metacognition)란 무엇일까요?", a: "자신의 행동과 지식수준을 객관적으로 모니터링하고 제어해내는 두뇌 인지 기능" },
+            { q: "뽀모도로 공부 기법의 가장 표준 구조는?", a: "25분 고도 몰입 학습 후 온전히 뇌를 비우는 5분 휴식을 반복해 피로를 예방하는 주기" }
+        ];
+        let currentFlashIndex = 0;
+
+        // Stat Counter Trackers
+        let stats = {
+            completedPomos: 0,
+            focusedMinutes: 0,
+            distractionsCount: 0
+        };
+
+        // Web Audio Synthesizer Context
+        let audioCtx = null;
+        let noiseNodes = {
+            rain: null,
+            white: null,
+            lofi: null
+        };
+        let activeNoise = null; // 'rain', 'white', 'lofi', or null
+        let noiseGainNode = null;
+
+        // Initialize Audio Context Safely on User Interaction
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                noiseGainNode = audioCtx.createGain();
+                noiseGainNode.gain.setValueAtTime(0.5, audioCtx.currentTime);
+                noiseGainNode.connect(audioCtx.destination);
+            }
+        }
+
+        // Generate Pure White Noise Synthetically
+        function createWhiteNoise() {
+            initAudio();
+            const bufferSize = 2 * audioCtx.sampleRate;
+            const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const output = noiseBuffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+                output[i] = Math.random() * 2 - 1;
+            }
+            const noiseSource = audioCtx.createBufferSource();
+            noiseSource.buffer = noiseBuffer;
+            noiseSource.loop = true;
+            return noiseSource;
+        }
+
+        // Generate Brown/Rain Noise (Filtering white noise for deep warmth)
+        function createRainNoise() {
+            initAudio();
+            const bufferSize = 2 * audioCtx.sampleRate;
+            const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+            const output = noiseBuffer.getChannelData(0);
+            let lastOut = 0.0;
+            for (let i = 0; i < bufferSize; i++) {
+                const white = Math.random() * 2 - 1;
+                // Brown filter approximation
+                output[i] = (lastOut + (0.02 * white)) / 1.02;
+                lastOut = output[i];
+                output[i] *= 3.5; // Volume compensation
+            }
+            const noiseSource = audioCtx.createBufferSource();
+            noiseSource.buffer = noiseBuffer;
+            noiseSource.loop = true;
+            return noiseSource;
+        }
+
+        // Generate Simple Ambient Synthetic Lo-Fi Beat
+        function createLofiBeat() {
+            initAudio();
+            const osc = audioCtx.createOscillator();
+            const filter = audioCtx.createBiquadFilter();
+            
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(110, audioCtx.currentTime); // A2 chord base
+            
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(320, audioCtx.currentTime);
+
+            const amp = audioCtx.createGain();
+            amp.gain.setValueAtTime(0.15, audioCtx.currentTime);
+
+            osc.connect(filter);
+            filter.connect(amp);
+            
+            return {
+                amp: amp,
+                start: function() {
+                    osc.start();
+                    this.interval = setInterval(() => {
+                        const freqs = [110, 130, 98, 87];
+                        const randomFreq = freqs[Math.floor(Math.random() * freqs.length)];
+                        osc.frequency.setTargetAtTime(randomFreq, audioCtx.currentTime, 1.2);
+                    }, 4000);
+                },
+                stop: function() {
+                    try { osc.stop(); } catch(e){}
+                    clearInterval(this.interval);
+                },
+                connect: function(dest) {
+                    amp.connect(dest);
+                }
+            };
+        }
+
+        // Noise Toggling Orchestrator
+        function toggleNoise(type) {
+            initAudio();
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+
+            // Stop any playing sound
+            if (activeNoise) {
+                stopNoiseNode(activeNoise);
+                document.getElementById(`sound-${activeNoise}`).classList.remove('bg-red-50', 'text-red-600', 'border-red-200');
+                document.getElementById(`sound-${activeNoise}`).classList.add('bg-slate-50', 'text-slate-600');
+            }
+
+            if (activeNoise === type) {
+                activeNoise = null;
+                showToast("🔊 배경 집중 사운드가 종료되었습니다.");
+                return;
+            }
+
+            // Start playing the new sound
+            activeNoise = type;
+            document.getElementById(`sound-${type}`).classList.remove('bg-slate-50', 'text-slate-600');
+            document.getElementById(`sound-${type}`).classList.add('bg-red-50', 'text-red-600', 'border-red-200');
+
+            if (type === 'white') {
+                noiseNodes.white = createWhiteNoise();
+                noiseNodes.white.connect(noiseGainNode);
+                noiseNodes.white.start();
+            } else if (type === 'rain') {
+                noiseNodes.rain = createRainNoise();
+                noiseNodes.rain.connect(noiseGainNode);
+                noiseNodes.rain.start();
+            } else if (type === 'lofi') {
+                noiseNodes.lofi = createLofiBeat();
+                noiseNodes.lofi.connect(noiseGainNode);
+                noiseNodes.lofi.start();
+            }
+
+            showToast(`🎧 ${type === 'rain' ? '차분한 빗소리' : type === 'white' ? '깊은 백색소음' : '포근한 로파이 비트'} 소음이 시작되었습니다.`);
+        }
+
+        function stopNoiseNode(type) {
+            if (!noiseNodes[type]) return;
+            try {
+                noiseNodes[type].stop();
+            } catch (e) {}
+            noiseNodes[type] = null;
+        }
+
+        function changeNoiseVolume(val) {
+            if (noiseGainNode) {
+                noiseGainNode.gain.setValueAtTime(val, audioCtx.currentTime);
+            }
+        }
+
+        // Pure Audio Synthesizer for alerts
+        function playChime(success = true) {
+            try {
+                initAudio();
+                const now = audioCtx.currentTime;
+                
+                if (success) {
+                    const freqs = [523.25, 659.25, 783.99, 1046.50]; // Upward Chime
+                    freqs.forEach((freq, index) => {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        
+                        osc.frequency.setValueAtTime(freq, now + index * 0.15);
+                        gain.gain.setValueAtTime(0.15, now + index * 0.15);
+                        gain.gain.exponentialRampToValueAtTime(0.01, now + index * 0.15 + 0.4);
+                        
+                        osc.start(now + index * 0.15);
+                        osc.stop(now + index * 0.15 + 0.4);
+                    });
+                } else {
+                    const chord = [329.63, 440.00];
+                    chord.forEach(freq => {
+                        const osc = audioCtx.createOscillator();
+                        const gain = audioCtx.createGain();
+                        osc.type = 'sine';
+                        osc.connect(gain);
+                        gain.connect(audioCtx.destination);
+                        
+                        osc.frequency.setValueAtTime(freq, now);
+                        gain.gain.setValueAtTime(0.2, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 1.5);
+                        
+                        osc.start(now);
+                        osc.stop(now + 1.5);
+                    });
+                }
+            } catch(e) {
+                console.log("Audio alert playback failed, waiting for interaction: ", e);
+            }
+        }
+
+        // Helper function to build dynamic SVG sector path for the Visual Analog dial
+        function getWedgePath(percentage) {
+            if (percentage <= 0) return "";
+            if (percentage >= 0.999) {
+                // Avoid perfect overlap gap glitch
+                percentage = 0.999;
+            }
+            const r = 81; // Safe radius within the 85-ring dial
+            const cx = 100;
+            const cy = 100;
+            
+            // Start angle is at 12 o'clock (-Math.PI/2)
+            const startAngle = -Math.PI / 2;
+            // The red block goes counter-clockwise, hence subtracting the angle
+            const endAngle = startAngle - (percentage * 2 * Math.PI);
+            
+            const x1 = cx + r * Math.cos(startAngle);
+            const y1 = cy + r * Math.sin(startAngle);
+            const x2 = cx + r * Math.cos(endAngle);
+            const y2 = cy + r * Math.sin(endAngle);
+            
+            const largeArcFlag = percentage > 0.5 ? 1 : 0;
+            const sweepFlag = 0; // 0 means Counter-clockwise sweep
+            
+            return `M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${largeArcFlag} ${sweepFlag} ${x2} ${y2} Z`;
+        }
+
+        // Initialize major & minor tick marks and numbers for the Visual Dial (Light Theme Optimized)
+        function initVisualTimerDisk() {
+            const ticksGroup = document.getElementById('visual-ticks');
+            const labelsGroup = document.getElementById('visual-labels');
+            ticksGroup.innerHTML = '';
+            labelsGroup.innerHTML = '';
+            
+            // 60-minute loop
+            for (let i = 0; i < 60; i++) {
+                const angle = (i * 6 * Math.PI) / 180 - Math.PI / 2; // Start from top
+                const isMajor = i % 5 === 0;
+                const rStart = isMajor ? 81 : 83;
+                const rEnd = 85;
+                
+                const x1 = 100 + rStart * Math.cos(angle);
+                const y1 = 100 + rStart * Math.sin(angle);
+                const x2 = 100 + rEnd * Math.cos(angle);
+                const y2 = 100 + rEnd * Math.sin(angle);
+                
+                const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                line.setAttribute('x1', x1);
+                line.setAttribute('y1', y1);
+                line.setAttribute('x2', x2);
+                line.setAttribute('y2', y2);
+                // Darker colors for high contrast on light background
+                line.setAttribute('stroke', isMajor ? '#64748b' : '#cbd5e1');
+                line.setAttribute('stroke-width', isMajor ? '1.5' : '0.8');
+                ticksGroup.appendChild(line);
+                
+                // Add labels for major ticks (0, 5, 10, ... 55)
+                if (isMajor) {
+                    const rText = 72; // Placed slightly inside the dial edge
+                    const tx = 100 + rText * Math.cos(angle);
+                    const ty = 100 + rText * Math.sin(angle) + 2.5; // Slight offset vertical alignment
+                    
+                    const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                    text.setAttribute('x', tx);
+                    text.setAttribute('y', ty);
+                    text.setAttribute('fill', '#475569'); // Dark charcoal gray for sharp text readability
+                    text.setAttribute('font-size', '7px');
+                    text.setAttribute('font-weight', 'bold');
+                    text.setAttribute('font-family', 'sans-serif');
+                    text.setAttribute('text-anchor', 'middle');
+                    text.textContent = i === 0 ? '0' : i.toString();
+                    labelsGroup.appendChild(text);
+                }
+            }
+        }
+
+        // Mode switching logic (Study, Short Break, Long Break)
+        function setTimerMode(mode) {
+            timerState.currentMode = mode;
+            timerState.totalSeconds = timerState.customSettings[mode] * 60;
+            timerState.secondsLeft = timerState.totalSeconds;
+            
+            // UI Button Active Styling swap (Light theme compatible)
+            const buttons = {
+                study: document.getElementById('mode-study'),
+                short: document.getElementById('mode-short'),
+                long: document.getElementById('mode-long')
+            };
+
+            Object.keys(buttons).forEach(k => {
+                if (k === mode) {
+                    buttons[k].className = "flex-1 py-2 px-1.5 rounded-xl text-[10px] sm:text-xs font-bold text-center transition-all bg-red-600 text-white shadow-sm whitespace-nowrap";
+                } else {
+                    buttons[k].className = "flex-1 py-2 px-1.5 rounded-xl text-[10px] sm:text-xs font-bold text-center transition-all text-slate-500 hover:text-slate-800 whitespace-nowrap";
+                }
+            });
+
+            const bar = document.getElementById('visual-timer-wedge');
+            if (mode === 'study') {
+                bar.setAttribute('fill', '#ef4444'); // Classic Tomato Red
+                document.getElementById('timer-label').innerText = "집중 학습 시간";
+            } else if (mode === 'short') {
+                bar.setAttribute('fill', '#10b981'); // Relaxing Green
+                document.getElementById('timer-label').innerText = "꿀맛 힐링 휴식";
+            } else {
+                bar.setAttribute('fill', '#06b6d4'); // Calm Cyan
+                document.getElementById('timer-label').innerText = "온전한 여유 휴식";
+            }
+
+            if (timerState.isRunning) {
+                toggleTimer(); // Stop timer if running
+            }
+            updateTimerDisplay();
+        }
+
+        // Toggle Timer Start/Pause status
+        function toggleTimer() {
+            initAudio();
+            if (timerState.isRunning) {
+                // Pause action
+                clearInterval(timerState.intervalId);
+                timerState.isRunning = false;
+                document.getElementById('timer-ctrl-icon').className = 'fa-solid fa-play';
+                document.getElementById('timer-ctrl-text').innerText = '타이머 시작';
+                showToast("⏸️ 타이머가 대기 상태로 일시정지 되었습니다.");
+            } else {
+                // Start action
+                timerState.isRunning = true;
+                document.getElementById('timer-ctrl-icon').className = 'fa-solid fa-pause';
+                document.getElementById('timer-ctrl-text').innerText = '일시 정지';
+                
+                timerState.intervalId = setInterval(() => {
+                    timerState.secondsLeft--;
+                    updateTimerDisplay();
+
+                    if (timerState.secondsLeft <= 0) {
+                        handleTimerCompletion();
+                    }
+                }, 1000);
+                
+                showToast("🚀 학습 카운트다운 타이머가 시작되었습니다!");
+            }
+        }
+
+        // Reset timer
+        function resetTimer() {
+            if (timerState.isRunning) {
+                toggleTimer();
+            }
+            timerState.secondsLeft = timerState.totalSeconds;
+            updateTimerDisplay();
+            showToast("🔄 타이머 기록이 처음 상태로 복원되었습니다.");
+        }
+
+        // Handle full timer session completion
+        function handleTimerCompletion() {
+            clearInterval(timerState.intervalId);
+            timerState.isRunning = false;
+            document.getElementById('timer-ctrl-icon').className = 'fa-solid fa-play';
+            document.getElementById('timer-ctrl-text').innerText = '타이머 시작';
+
+            playChime(true);
+
+            if (timerState.currentMode === 'study') {
+                stats.completedPomos++;
+                stats.focusedMinutes += timerState.customSettings.study;
+                document.getElementById('stats-pomo').innerText = stats.completedPomos;
+                document.getElementById('stats-time').innerText = stats.focusedMinutes;
+                
+                showToast("🍅 대단합니다! 오늘의 뽀모도로 학습 1세션 완료!");
+                saveStatsLocal();
+                setTimerMode('short'); // Transition to Break automatically
+            } else {
+                showToast("☕ 편안한 휴식이 끝났습니다! 새로운 집중 공부 세션을 시작해볼까요?");
+                setTimerMode('study');
+            }
+        }
+
+        // Render visual and digital countdown ticks
+        function updateTimerDisplay() {
+            const mins = Math.floor(timerState.secondsLeft / 60);
+            const secs = timerState.secondsLeft % 60;
+            
+            // Format Digital texts
+            const textStr = `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+            document.getElementById('timer-text').innerText = textStr;
+            
+            // Header display segments
+            document.getElementById('display-minutes').innerText = mins;
+            document.getElementById('display-seconds').innerText = secs.toString().padStart(2, '0');
+
+            // Calculate percentage of visual timer (clamp max value to 60 minutes)
+            // Visual dials normally run on a 60-minute full turn scale
+            const totalMinutes = timerState.secondsLeft / 60;
+            const visualPercent = Math.min(totalMinutes / 60, 1.0);
+            
+            const wedge = document.getElementById('visual-timer-wedge');
+            const wedgePath = getWedgePath(visualPercent);
+            wedge.setAttribute('d', wedgePath);
+        }
+
+        // Metacognitive Distraction Tracker Action
+        function recordDistraction() {
+            stats.distractionsCount++;
+            document.getElementById('stats-distract').innerText = stats.distractionsCount;
+            saveStatsLocal();
+
+            showToast("🔍 주의가 분산되었음을 스스로 정확히 인지했습니다. 훌륭한 메타인지 훈련입니다. 다시 정돈해봅시다!");
+        }
+
+        // Breath Guide Interval Machine
+        let breathIntervalId = null;
+        function runBreathingGuide() {
+            const text = document.getElementById('breath-text');
+            let cycle = 0; // 0: inhale, 1: hold, 2: exhale
+            let sec = 0;
+
+            const updateBreathText = () => {
+                if (cycle === 0) {
+                    text.innerText = "숨 들이마시기 (4초)";
+                    sec++;
+                    if (sec >= 4) { cycle = 1; sec = 0; }
+                } else if (cycle === 1) {
+                    text.innerText = "숨 머금기 (7초)";
+                    sec++;
+                    if (sec >= 7) { cycle = 2; sec = 0; }
+                } else {
+                    text.innerText = "천천히 내뱉기 (8초)";
+                    sec++;
+                    if (sec >= 8) { cycle = 0; sec = 0; }
+                }
+            };
+
+            updateBreathText();
+            breathIntervalId = setInterval(updateBreathText, 1000);
+        }
+
+        function stopBreathingGuide() {
+            if (breathIntervalId) {
+                clearInterval(breathIntervalId);
+                breathIntervalId = null;
+            }
+        }
+
+        // Switcher logic between workspace tabs
+        function switchTab(tabId) {
+            const panels = {
+                todo: document.getElementById('panel-todo'),
+                flash: document.getElementById('panel-flash'),
+                breath: document.getElementById('panel-breath')
+            };
+
+            const tabs = {
+                todo: document.getElementById('tab-todo'),
+                flash: document.getElementById('tab-flash'),
+                breath: document.getElementById('tab-breath')
+            };
+
+            Object.keys(panels).forEach(k => {
+                if (k === tabId) {
+                    panels[k].classList.remove('hidden');
+                    tabs[k].classList.add('text-red-600', 'border-red-600');
+                    tabs[k].classList.remove('text-slate-400', 'border-transparent');
+                } else {
+                    panels[k].classList.add('hidden');
+                    tabs[k].classList.remove('text-red-600', 'border-red-600');
+                    tabs[k].classList.add('text-slate-400', 'border-transparent');
+                }
+            });
+
+            if (tabId === 'breath') {
+                runBreathingGuide();
+            } else {
+                stopBreathingGuide();
+            }
+        }
+
+        let isFlashFlipped = false;
+        function renderFlashcard() {
+            const qEl = document.getElementById('current-card-q');
+            const aEl = document.getElementById('current-card-a');
+            const infoEl = document.getElementById('card-index-info');
+            const frontContainer = document.getElementById('card-content-front');
+            const backContainer = document.getElementById('card-content-back');
+            const innerCard = document.getElementById('flashcard-inner');
+
+            isFlashFlipped = false;
+            innerCard.classList.remove('bg-emerald-50', 'border-emerald-100');
+            innerCard.classList.add('bg-red-50', 'border-red-100');
+            frontContainer.classList.remove('hidden');
+            backContainer.classList.add('hidden');
+
+            if (flashcards.length === 0) {
+                qEl.innerText = "카드가 비어있습니다. 카드를 하나 생성해보세요!";
+                aEl.innerText = "정답 설명이 비어있습니다.";
+                infoEl.innerText = "0 / 0";
+                return;
+            }
+
+            qEl.innerText = flashcards[currentFlashIndex].q;
+            aEl.innerText = flashcards[currentFlashIndex].a;
+            infoEl.innerText = `${currentFlashIndex + 1} / ${flashcards.length}`;
+        }
+
+        function flipFlashcard() {
+            if (flashcards.length === 0) return;
+            const innerCard = document.getElementById('flashcard-inner');
+            const frontContainer = document.getElementById('card-content-front');
+            const backContainer = document.getElementById('card-content-back');
+
+            isFlashFlipped = !isFlashFlipped;
+            if (isFlashFlipped) {
+                innerCard.classList.remove('bg-red-50', 'border-red-100');
+                innerCard.classList.add('bg-emerald-50', 'border-emerald-100');
+                frontContainer.classList.add('hidden');
+                backContainer.classList.remove('hidden');
+            } else {
+                innerCard.classList.remove('bg-emerald-50', 'border-emerald-100');
+                innerCard.classList.add('bg-red-50', 'border-red-100');
+                frontContainer.classList.remove('hidden');
+                backContainer.classList.add('hidden');
+            }
+        }
+
+        function prevFlashcard() {
+            if (flashcards.length <= 1) return;
+            currentFlashIndex = (currentFlashIndex - 1 + flashcards.length) % flashcards.length;
+            renderFlashcard();
+        }
+
+        function nextFlashcard() {
+            if (flashcards.length <= 1) return;
+            currentFlashIndex = (currentFlashIndex + 1) % flashcards.length;
+            renderFlashcard();
+        }
+
+        function toggleCardCreator(show) {
+            const creator = document.getElementById('flash-creator');
+            if (show) creator.classList.remove('hidden');
+            else creator.classList.add('hidden');
+        }
+
+        function saveFlashcard() {
+            const qVal = document.getElementById('flash-q-input').value.trim();
+            const aVal = document.getElementById('flash-a-input').value.trim();
+
+            if (!qVal || !aVal) {
+                showToast("⚠️ 앞면 질문과 뒷면 정답을 채우셔야 저장 가능합니다.");
+                return;
+            }
+
+            flashcards.push({ q: qVal, a: aVal });
+            currentFlashIndex = flashcards.length - 1;
+            renderFlashcard();
+
+            document.getElementById('flash-q-input').value = "";
+            document.getElementById('flash-a-input').value = "";
+            toggleCardCreator(false);
+            showToast("📝 플래시 암기 복습 카드가 저장되었습니다.");
+            saveFlashLocal();
+        }
+
+        function deleteCurrentCard() {
+            if (flashcards.length === 0) return;
+            flashcards.splice(currentFlashIndex, 1);
+            if (currentFlashIndex >= flashcards.length) {
+                currentFlashIndex = Math.max(0, flashcards.length - 1);
+            }
+            renderFlashcard();
+            showToast("🗑️ 선택된 카드를 완전 제거하였습니다.");
+            saveFlashLocal();
+        }
+
+        // Renders active and completed tasks list
+        function renderTasks() {
+            const listContainer = document.getElementById('todo-list');
+            listContainer.innerHTML = "";
+
+            if (tasks.length === 0) {
+                listContainer.innerHTML = `<div class="text-center py-6 text-slate-400 text-xs">등록된 학습 계획이 없습니다. 오늘 배울 내용을 채워보세요!</div>`;
+                return;
+            }
+
+            tasks.forEach(task => {
+                const isTarget = document.getElementById('target-task-title').innerText === task.text && !task.done;
+                
+                const taskCard = document.createElement('div');
+                taskCard.className = `flex items-center justify-between p-3 rounded-2xl border transition-all ${
+                    task.done ? 'bg-slate-50 border-slate-100 opacity-60' : 'bg-white border-slate-100 hover:border-red-100 shadow-sm'
+                }`;
+
+                taskCard.innerHTML = `
+                    <div class="flex items-center gap-2.5 flex-1 min-w-0">
+                        <button onclick="toggleTaskDone(${task.id})" class="text-base transition-colors focus:outline-none flex items-center justify-center min-h-[36px] min-w-[36px]">
+                            ${task.done ? 
+                                '<i class="fa-solid fa-circle-check text-red-500"></i>' : 
+                                '<i class="fa-regular fa-circle text-slate-300 hover:text-red-400"></i>'
+                            }
+                        </button>
+                        <span class="text-xs font-bold ${task.done ? 'line-through text-slate-400' : 'text-slate-700'} truncate">${task.text}</span>
+                    </div>
+                    
+                    <div class="flex items-center gap-1 ml-1.5 shrink-0">
+                        ${!task.done ? `
+                            <button onclick="setAsFocusTarget('${task.text.replace(/'/g, "\\'")}')" class="px-2 py-1.5 rounded-lg text-[10px] font-bold transition-all flex items-center gap-1 min-h-[32px] ${
+                                isTarget ? 'bg-red-600 text-white shadow-sm' : 'bg-red-50 text-red-600 hover:bg-red-100'
+                            }">
+                                <i class="fa-solid fa-bullseye"></i> ${isTarget ? '집중 중' : '집중 타겟'}
+                            </button>
+                        ` : ''}
+                        <button onclick="deleteTask(${task.id})" class="p-2 text-slate-300 hover:text-rose-500 rounded-lg transition-all min-h-[36px] min-w-[36px] flex items-center justify-center" title="할 일 삭제">
+                            <i class="fa-regular fa-trash-can"></i>
+                        </button>
+                    </div>
+                `;
+                listContainer.appendChild(taskCard);
+            });
+        }
+
+        function addTodo() {
+            const input = document.getElementById('todo-input');
+            const text = input.value.trim();
+            if (!text) return;
+
+            tasks.push({
+                id: Date.now(),
+                text: text,
+                done: false,
+                pomos: 0
+            });
+
+            input.value = "";
+            renderTasks();
+            showToast("🎯 새로운 오늘의 학습 목표를 추가하였습니다.");
+            saveTasksLocal();
+        }
+
+        function toggleTaskDone(id) {
+            tasks = tasks.map(t => {
+                if (t.id === id) {
+                    const nextDone = !t.done;
+                    if (nextDone) {
+                        const currentTarget = document.getElementById('target-task-title').innerText;
+                        if (currentTarget === t.text) {
+                            setAsFocusTarget(null);
+                        }
+                    }
+                    return { ...t, done: nextDone };
+                }
+                return t;
+            });
+            renderTasks();
+            saveTasksLocal();
+        }
+
+        function deleteTask(id) {
+            tasks = tasks.filter(t => t.id !== id);
+            renderTasks();
+            saveTasksLocal();
+        }
+
+        // Sets current session focus target
+        function setAsFocusTarget(title) {
+            const container = document.getElementById('target-focus-container');
+            const titleEl = document.getElementById('target-task-title');
+
+            if (!title) {
+                container.classList.add('hidden');
+                titleEl.innerText = "할 일 목록에서 목표를 지정해주세요";
+            } else {
+                container.classList.remove('hidden');
+                titleEl.innerText = title;
+                showToast(`🎯 현재 뽀모도로 초집중 목표: "${title}"`);
+            }
+            renderTasks();
+        }
+
+        // Configuration Modal Control
+        function openConfigModal() {
+            document.getElementById('input-study-time').value = timerState.customSettings.study;
+            document.getElementById('input-short-time').value = timerState.customSettings.short;
+            document.getElementById('input-long-time').value = timerState.customSettings.long;
+
+            const modal = document.getElementById('config-modal');
+            const content = document.getElementById('config-modal-content');
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modal.classList.remove('opacity-0');
+                content.classList.remove('scale-95');
+            }, 10);
+        }
+
+        function closeConfigModal() {
+            const modal = document.getElementById('config-modal');
+            const content = document.getElementById('config-modal-content');
+            modal.classList.add('opacity-0');
+            content.classList.add('scale-95');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+
+        function saveConfigSettings() {
+            const study = parseInt(document.getElementById('input-study-time').value) || 25;
+            const short = parseInt(document.getElementById('input-short-time').value) || 5;
+            const long = parseInt(document.getElementById('input-long-time').value) || 15;
+
+            timerState.customSettings = { study, short, long };
+            localStorage.setItem('pomodoro_custom_settings', JSON.stringify(timerState.customSettings));
+
+            setTimerMode(timerState.currentMode);
+            closeConfigModal();
+            showToast("⚙️ 신규 타이머 사이클이 스마트하게 갱신되었습니다!");
+        }
+
+        // Toast message notification engine
+        function showToast(message) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = "bg-slate-900/95 text-white text-[11px] font-bold px-4 py-3 rounded-2xl shadow-xl flex items-center gap-2 pointer-events-auto transition-all transform translate-y-2 opacity-0 w-full";
+            toast.innerHTML = `<i class="fa-solid fa-circle-info text-red-400"></i> <span>${message}</span>`;
+            
+            container.appendChild(toast);
+            
+            // Slide in
+            setTimeout(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            }, 10);
+
+            // Auto dismiss
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => {
+                    toast.remove();
+                }, 300);
+            }, 4000);
+        }
+
+        // Local Storage Helpers
+        function saveStatsLocal() {
+            localStorage.setItem('pomodoro_edu_stats', JSON.stringify(stats));
+        }
+
+        function saveTasksLocal() {
+            localStorage.setItem('pomodoro_edu_tasks', JSON.stringify(tasks));
+        }
+
+        function saveFlashLocal() {
+            localStorage.setItem('pomodoro_edu_flashcards', JSON.stringify(flashcards));
+        }
+
+        function resetAllStats() {
+            stats = { completedPomos: 0, focusedMinutes: 0, distractionsCount: 0 };
+            document.getElementById('stats-pomo').innerText = 0;
+            document.getElementById('stats-time').innerText = 0;
+            document.getElementById('stats-distract').innerText = 0;
+            saveStatsLocal();
+            showToast("📈 오늘의 학습 카운터가 완전히 리셋되었습니다!");
+        }
+
+        // On Load initialization
+        window.onload = function() {
+            const savedStats = localStorage.getItem('pomodoro_edu_stats');
+            if (savedStats) {
+                stats = JSON.parse(savedStats);
+                document.getElementById('stats-pomo').innerText = stats.completedPomos;
+                document.getElementById('stats-time').innerText = stats.focusedMinutes;
+                document.getElementById('stats-distract').innerText = stats.distractionsCount || 0;
+            }
+
+            const savedTasks = localStorage.getItem('pomodoro_edu_tasks');
+            if (savedTasks) {
+                tasks = JSON.parse(savedTasks);
+            }
+
+            const savedFlash = localStorage.getItem('pomodoro_edu_flashcards');
+            if (savedFlash) {
+                flashcards = JSON.parse(savedFlash);
+            }
+
+            const savedSettings = localStorage.getItem('pomodoro_custom_settings');
+            if (savedSettings) {
+                timerState.customSettings = JSON.parse(savedSettings);
+            }
+
+            // Initial UI Setup
+            initVisualTimerDisk();
+            setTimerMode('study');
+            renderTasks();
+            renderFlashcard();
+            
+            showToast("✨ 환영합니다! 공부가 한층 더 즐거워질 시간입니다!");
+        };
+    </script>
+</body>
+</html>
